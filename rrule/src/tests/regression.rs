@@ -69,3 +69,38 @@ fn issue_111() {
     let rrule_str = format!("{}", rrule.unwrap());
     assert!(rrule_str.contains("WKST=SU"));
 }
+
+// A BYDAY list mixing plain and numbered weekdays is a union of its entries
+#[test]
+fn issue_153() {
+    let dates = "DTSTART:20260101T000000Z\nRRULE:FREQ=MONTHLY;COUNT=6;BYDAY=MO,1FR"
+        .parse::<RRuleSet>()
+        .unwrap()
+        .all(10)
+        .dates;
+    common::check_occurrences(
+        &dates,
+        &[
+            "2026-01-02T00:00:00+00:00",
+            "2026-01-05T00:00:00+00:00",
+            "2026-01-12T00:00:00+00:00",
+            "2026-01-19T00:00:00+00:00",
+            "2026-01-26T00:00:00+00:00",
+            "2026-02-02T00:00:00+00:00",
+        ],
+    );
+
+    let dates = "DTSTART:20260101T000000Z\nRRULE:FREQ=MONTHLY;COUNT=3;BYDAY=TH,-2SA;BYMONTHDAY=30"
+        .parse::<RRuleSet>()
+        .unwrap()
+        .all(10)
+        .dates;
+    common::check_occurrences(
+        &dates,
+        &[
+            "2026-04-30T00:00:00+00:00",
+            "2026-07-30T00:00:00+00:00",
+            "2027-09-30T00:00:00+00:00",
+        ],
+    );
+}

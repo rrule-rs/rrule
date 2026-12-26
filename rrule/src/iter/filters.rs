@@ -4,11 +4,10 @@ use super::iterinfo::IterInfo;
 
 type RRuleFilter = &'static dyn Fn(&IterInfo, usize, &RRule) -> bool;
 
-const FILTERS: [RRuleFilter; 7] = [
+const FILTERS: [RRuleFilter; 6] = [
     &is_filtered_by_month,
     &is_filtered_by_week_number,
     &is_filtered_by_weekday,
-    &is_filtered_by_neg_weekday,
     &is_filtered_by_easter,
     &is_filtered_by_month_day,
     &is_filtered_by_year_day,
@@ -49,26 +48,25 @@ fn is_filtered_by_weekday(ii: &IterInfo, current_day: usize, rrule: &RRule) -> b
         })
         .peekable();
 
+    // `Nth` occurrences are given by the mask of the current month or year.
+    let neg_weekday_mask = ii
+        .neg_weekday_mask()
+        .filter(|neg_weekday_mask| !neg_weekday_mask.is_empty());
+
     // Check if empty
-    if by_weekday_every_week_only.peek().is_none() {
+    if by_weekday_every_week_only.peek().is_none() && neg_weekday_mask.is_none() {
+        return false;
+    }
+
+    // The BYDAY list is a union: a day is kept when it matches any of its entries,
+    // whether that is a plain weekday or an `Nth` one.
+    let is_nth_weekday = neg_weekday_mask.is_some_and(|mask| mask[current_day] != 0);
+    if is_nth_weekday {
         return false;
     }
 
     let current_weekday = ii.weekday_mask()[current_day];
     !by_weekday_every_week_only.any(|el| el == current_weekday)
-}
-
-fn is_filtered_by_neg_weekday(ii: &IterInfo, current_day: usize, _rrule: &RRule) -> bool {
-    if let Some(neg_weekday_mask) = ii.neg_weekday_mask() {
-        if neg_weekday_mask.is_empty() {
-            return false;
-        }
-
-        let current_neg_weekday = neg_weekday_mask[current_day];
-        current_neg_weekday == 0
-    } else {
-        false
-    }
 }
 
 fn is_filtered_by_easter(ii: &IterInfo, current_day: usize, rrule: &RRule) -> bool {
