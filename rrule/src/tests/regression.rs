@@ -69,3 +69,40 @@ fn issue_111() {
     let rrule_str = format!("{}", rrule.unwrap());
     assert!(rrule_str.contains("WKST=SU"));
 }
+
+// `BYSETPOS` counts from the start of the week, not from `DTSTART`
+#[test]
+fn weekly_by_set_pos_when_dt_start_is_mid_week() {
+    let dates = "DTSTART:20260107T100000Z\nRRULE:FREQ=WEEKLY;COUNT=3;BYDAY=MO,WE,FR;BYSETPOS=2"
+        .parse::<RRuleSet>()
+        .unwrap()
+        .all(10)
+        .dates;
+    common::check_occurrences(
+        &dates,
+        &[
+            "2026-01-07T10:00:00+00:00",
+            "2026-01-14T10:00:00+00:00",
+            "2026-01-21T10:00:00+00:00",
+        ],
+    );
+}
+
+#[test]
+fn weekly_by_set_pos_when_first_week_starts_in_previous_year() {
+    // Thursday 1 January 2026 is the fourth day of its week
+    let dates =
+        "DTSTART:20260101T100000Z\nRRULE:FREQ=WEEKLY;COUNT=3;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=4"
+            .parse::<RRuleSet>()
+            .unwrap()
+            .all(10)
+            .dates;
+    common::check_occurrences(
+        &dates,
+        &[
+            "2026-01-01T10:00:00+00:00",
+            "2026-01-08T10:00:00+00:00",
+            "2026-01-15T10:00:00+00:00",
+        ],
+    );
+}

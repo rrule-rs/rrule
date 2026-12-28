@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use chrono::{Datelike, TimeZone, Timelike, Utc, Weekday};
+use chrono::{Datelike, Days, NaiveDate, TimeZone, Timelike, Utc, Weekday};
 
 use crate::{Frequency, RRule, RRuleError, Tz};
 
@@ -98,6 +98,18 @@ impl DateTimeIter {
             .num_days_from_monday();
 
         (year_day_mod + year_start_weekday) % 7
+    }
+
+    /// Moves back to the first day of the current week, which can be in the previous year.
+    pub fn rewind_to_week_start(&mut self, week_start: Weekday) {
+        let days = (self.get_weekday() + 7 - week_start.num_days_from_monday()) % 7;
+        let first_day = NaiveDate::from_ymd_opt(self.year, self.month, self.day)
+            .and_then(|date| date.checked_sub_days(Days::new(u64::from(days))));
+        if let Some(date) = first_day {
+            self.year = date.year();
+            self.month = date.month();
+            self.day = date.day();
+        }
     }
 
     fn increment_weekly(&mut self, interval: u16, week_start: Weekday) -> Result<(), RRuleError> {
