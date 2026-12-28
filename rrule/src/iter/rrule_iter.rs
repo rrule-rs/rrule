@@ -29,7 +29,15 @@ pub(crate) struct RRuleIter {
 
 impl RRuleIter {
     pub(crate) fn new(rrule: &RRule, dt_start: &chrono::DateTime<Tz>, limited: bool) -> Self {
-        let ii = IterInfo::new(rrule, dt_start);
+        let mut ii = IterInfo::new(rrule, dt_start);
+        let mut counter_date = DateTimeIter::from(dt_start);
+
+        // `BYSETPOS` counts from the start of the week, also when `dt_start` is later in that week.
+        // The days before `dt_start` are dropped in `try_add_datetime`.
+        if rrule.freq == Frequency::Weekly && !rrule.by_set_pos.is_empty() {
+            counter_date.rewind_to_week_start(rrule.week_start);
+            ii.rebuild(&counter_date);
+        }
 
         let hour = get_hour(dt_start);
         let minute = get_minute(dt_start);
@@ -38,7 +46,7 @@ impl RRuleIter {
         let count = ii.rrule().count;
 
         Self {
-            counter_date: dt_start.into(),
+            counter_date,
             ii,
             timeset,
             dt_start: *dt_start,
