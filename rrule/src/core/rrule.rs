@@ -683,11 +683,12 @@ impl<S> Display for RRule<S> {
             ));
         }
 
-        if !self.by_month_day.is_empty() {
+        if !self.by_month_day.is_empty() || !self.by_n_month_day.is_empty() {
             res.push(format!(
                 "BYMONTHDAY={}",
                 self.by_month_day
                     .iter()
+                    .chain(&self.by_n_month_day)
                     .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(",")
