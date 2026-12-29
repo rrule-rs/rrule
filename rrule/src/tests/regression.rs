@@ -69,3 +69,22 @@ fn issue_111() {
     let rrule_str = format!("{}", rrule.unwrap());
     assert!(rrule_str.contains("WKST=SU"));
 }
+
+#[test]
+fn display_keeps_negative_by_month_day() {
+    for by_month_day in ["-1", "15,-1"] {
+        let rrule_set = format!(
+            "DTSTART:20240131T100000Z\nRRULE:FREQ=MONTHLY;COUNT=4;BYMONTHDAY={by_month_day}"
+        )
+        .parse::<RRuleSet>()
+        .unwrap();
+        let serialized = rrule_set.to_string();
+        assert!(
+            serialized.contains(&format!("BYMONTHDAY={by_month_day};")),
+            "got {serialized}"
+        );
+
+        let reparsed = serialized.parse::<RRuleSet>().unwrap();
+        assert_eq!(reparsed.all(10).dates, rrule_set.all(10).dates);
+    }
+}
